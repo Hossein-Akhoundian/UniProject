@@ -278,7 +278,7 @@ display(coefficients.style.format({
 
     notebooks["06_Team_Strength_Adjusted_Home_Away_Analysis.ipynb"] = notebook(
         "۶. تحلیل مزیت خانه و مهمان با اعمال قدرت تیم‌ها",
-        "در این نوت‌بوک اثر مزیت خانه با در نظر گرفتن اختلاف قدرت تیم‌ها، Elo و قدرت کلی تیم‌ها بررسی می‌شود. فرض اصلی این است که هرچه تیمی از لحاظ رتبه و قدرت برتری داشته باشد، تعادل بازی بیشتر به نفع آن تیم می‌چرخد و اثر متقابل مزیت خانه کاهش می‌یابد.",
+        "در این نوت‌بوک، الگوی توصیفی نتایج خانه و مهمان در سطوح مختلف اختلاف قدرت بررسی می‌شود. این بخش مکمل است و جای برآورد تعدیل‌شدهٔ اصلی در نوت‌بوک ۵ را نمی‌گیرد.",
         [
             md("## 1. آماده‌سازی داده‌ها\n\nبرای هر مسابقه، اختلاف قدرت پیش از بازی به‌صورت `elo_diff_pre` و `alltime_elo_proxy_diff` محاسبه می‌شود. این تفاوت‌ها نشان می‌دهند که چه مقدار مزیت خانه یا مهمان از نظر کیفیت تیم‌ها تعدیل شده است."),
             code("""analysis = pd.read_csv(OUTPUT / "detailed_matches_enriched.csv").copy()
@@ -292,8 +292,8 @@ analysis["strength_gap_abs"] = analysis["alltime_elo_proxy_diff"].abs()
 analysis[["date", "home_team", "away_team", "elo_diff_pre", "alltime_elo_proxy_diff", "result"]].head()
 """),
             md("## 2. بررسی نرخ بردها بر اساس اختلاف Elo"),
-            code("""bins = np.arange(-10, 11, 1)
-analysis["elo_bin"] = pd.cut(analysis["elo_diff_pre"], bins=bins, include_lowest=True, right=False)
+            code("""# Quantile bins retain the full Elo range and yield comparable sample sizes.
+analysis["elo_bin"] = pd.qcut(analysis["elo_diff_pre"], q=5, duplicates="drop")
 elo_summary = analysis.groupby("elo_bin", observed=False).agg(
     matches=("result", "size"),
     home_win_rate=("home_win", "mean"),
@@ -334,7 +334,7 @@ elo_gap_summary = summarize_by_strength_gap(analysis, "elo_diff_pre")
 alltime_gap_summary = summarize_by_strength_gap(analysis, "alltime_elo_proxy_diff")
 print("By dynamic Elo gap:")
 display(elo_gap_summary)
-print("\nBy all-time strength gap:")
+print("\\nBy all-time strength gap:")
 display(alltime_gap_summary)
 """),
             code("""fig, axes = plt.subplots(1, 2, figsize=(13, 5))
@@ -370,7 +370,7 @@ ax.set_title("Win rates when one team is stronger by all-time strength")
 ax.legend()
 plt.show()
 """),
-            md("## 5. نتیجه‌گیری تحلیلی\n\nدر مسابقات با اختلاف قدرت کم، مزیت خانه بیشتر دیده می‌شود. با افزایش برتری یک تیم، تعادل واقعی بازی بیشتر به نفع آن تیم می‌چرخد و اثر مزیت خانه رو به کاهش می‌گذارد. این نتیجه با منطق Elo و قدرت تیم‌ها هم‌خوانی دارد: مزیت خانه یک اثر تعدیل‌کننده است، اما وقتی تیم میزبان یا مهمان از نظر رتبه و قدرت اختلاف واضح دارد، این اثر تضعیف می‌شود."),
+            md("## 5. تفسیر محتاطانه\n\nاین نمودارها فقط توصیفی‌اند: نرخ‌های خانه و مهمان را در گروه‌های اختلاف قدرت نشان می‌دهند و اثر علّی یا تعامل آماری را اثبات نمی‌کنند. نتیجهٔ اصلی پروژه باید از رگرسیون تعدیل‌شدهٔ نوت‌بوک ۵ گرفته شود؛ در آن مدل، مزیت خانه پس از کنترل Elo پیش از بازی، فصل و مرحله برآورد شده است."),
         ],
     )
     return notebooks
